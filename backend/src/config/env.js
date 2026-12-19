@@ -34,6 +34,12 @@ function parseOrigins(value) {
     });
 }
 
+// Locally the Vite dev server; on Render (which sets RENDER=true) any *.onrender.com
+// site, so a forgotten CORS_ORIGIN doesn't block the deployed frontend.
+function defaultCorsOrigin(env) {
+  return env.RENDER ? 'https://*.onrender.com' : 'http://localhost:5173';
+}
+
 function loadConfig(env = process.env) {
   const url = (env.SUPABASE_URL || '').trim();
   const key = (env.SUPABASE_ANON_KEY || '').trim();
@@ -59,7 +65,7 @@ function loadConfig(env = process.env) {
     port: Number(env.PORT) || 5000,
     supabaseUrl: url,
     supabaseAnonKey: key,
-    corsOrigins: parseOrigins(env.CORS_ORIGIN || 'http://localhost:5173'),
+    corsOrigins: parseOrigins(env.CORS_ORIGIN || defaultCorsOrigin(env)),
   };
 }
 

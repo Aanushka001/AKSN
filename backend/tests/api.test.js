@@ -36,6 +36,14 @@ describe('config', () => {
     expect(config.corsOrigins).toEqual(['http://a.com', 'http://b.com']);
   });
 
+  test('defaults to localhost, or to *.onrender.com on Render', () => {
+    const env = { SUPABASE_URL: 'https://abc.supabase.co', SUPABASE_ANON_KEY: 'y' };
+    expect(loadConfig(env).corsOrigins).toEqual(['http://localhost:5173']);
+    const [pattern] = loadConfig({ ...env, RENDER: 'true' }).corsOrigins;
+    expect(pattern.test('https://aksn-2.onrender.com')).toBe(true);
+    expect(pattern.test('https://evil.example')).toBe(false);
+  });
+
   test('drops trailing slashes and turns * into a host pattern', () => {
     const [plain, pattern] = parseOrigins('https://aksn-web.onrender.com/, https://aksn-web*.onrender.com');
     expect(plain).toBe('https://aksn-web.onrender.com');

@@ -15,6 +15,10 @@ try {
   throw err;
 }
 
+if (process.env.RENDER && !process.env.CORS_ORIGIN) {
+  console.warn('CORS_ORIGIN is not set: allowing https://*.onrender.com. Set it to your frontend URL to allow only that site.');
+}
+
 const supabase = createSupabase(config);
 
 // One HTTP server carries both the REST API and the WebSocket at /ws,

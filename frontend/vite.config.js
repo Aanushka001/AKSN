@@ -13,7 +13,13 @@ export default defineConfig(({ command, mode }) => {
     if (missing.length > 0) {
       throw new Error(
         `Missing environment variables on Render: ${missing.join(', ')}. ` +
-          'Set them in the aksn-web service > Environment, then redeploy (Clear build cache & deploy).',
+          'Set them in the frontend service > Environment, then redeploy (Clear build cache & deploy).',
+      )
+    }
+    if (/localhost|127\.0\.0\.1/.test(env.VITE_API_URL)) {
+      throw new Error(
+        `VITE_API_URL is ${env.VITE_API_URL}, which only works on your own computer. ` +
+          'Set it to the backend URL on Render (e.g. https://aksn.onrender.com), then redeploy.',
       )
     }
   }

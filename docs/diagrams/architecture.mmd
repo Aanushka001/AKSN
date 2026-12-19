@@ -3,8 +3,8 @@ flowchart TB
 
   subgraph Render["Render (free plan)"]
     direction LR
-    WEB["<b>Static site: aksn-web</b><br/>serves frontend/dist<br/>rewrite /* to /index.html"]
-    API["<b>Web service: aksn-api</b><br/>Node.js 22 · Express 5<br/>REST /api/* and WebSocket /ws<br/>helmet · CORS · rate limit · zod"]
+    WEB["<b>Frontend on Render</b><br/>aksn-2.onrender.com<br/>React app + map"]
+    API["<b>Backend on Render</b><br/>aksn.onrender.com<br/>Express REST API /api/*<br/>WebSocket /ws"]
   end
 
   subgraph Supabase["Supabase"]
