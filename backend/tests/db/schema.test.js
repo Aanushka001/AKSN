@@ -73,9 +73,11 @@ describeDb('database', () => {
       create trigger old_signup_hook after insert on auth.users for each row execute function public.old_signup_hook();
     `);
 
-    const migration = read('migrations', '20261219000000_init.sql');
-    await admin.query(migration);
-    await admin.query(migration); // running it twice must be harmless
+    for (const file of fs.readdirSync(path.join(SQL_DIR, 'migrations')).sort()) {
+      const migration = read('migrations', file);
+      await admin.query(migration);
+      await admin.query(migration); // running each one twice must be harmless
+    }
     await admin.query(read('seed.sql'));
     await admin.query(read('seed.sql'));
     pool = new Pool({ connectionString: url.toString(), max: 60 });
@@ -271,11 +273,54 @@ describeDb('database', () => {
 
     test('search_spaces reports free spots for a time window', async () => {
       const { rows } = await asAnon((c) =>
-        c.query('select * from public.search_spaces($1, $2, $3)', ['pune', hoursFromNow(500), hoursFromNow(501)]),
+        c.query("select * from public.search_spaces($1, $2, $3, 'Test Lot')", ['pune', hoursFromNow(500), hoursFromNow(501)]),
       );
-      const lot = rows.find((r) => r.id === spaceId);
-      expect(lot.available_4w).toBe(0);
-      expect(rows.every((r) => r.city === 'Pune')).toBe(true);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].id).toBe(spaceId);
+      expect(rows[0].available_4w).toBe(0);
+    });
+  });
+
+  describe('search at scale', () => {
+    const window = () => [hoursFromNow(1), hoursFromNow(3)];
+
+    test('the seed creates about 20,000 spaces across 100 cities', async () => {
+      const { rows } = await admin.query('select count(*)::int as n, count(distinct city)::int as cities from public.parking_spaces');
+      expect(rows[0].cities).toBeGreaterThanOrEqual(100);
+      expect(rows[0].n).toBeGreaterThanOrEqual(20000);
+    });
+
+    test('list_cities gives each city once with its count', async () => {
+      const { rows } = await asAnon((c) => c.query('select * from public.list_cities()'));
+      expect(rows.length).toBeGreaterThanOrEqual(100);
+      expect(new Set(rows.map((r) => r.city)).size).toBe(rows.length);
+      expect(Number(rows.find((r) => r.city === 'Agra').spaces)).toBe(200);
+    });
+
+    test('pages through results with a stable total', async () => {
+      const [start, end] = window();
+      const page1 = await asAnon((c) => c.query('select * from public.search_spaces($1, $2, $3, null, 24, 0)', ['Agra', start, end]));
+      const page9 = await asAnon((c) => c.query('select * from public.search_spaces($1, $2, $3, null, 24, 192)', ['Agra', start, end]));
+      expect(page1.rows).toHaveLength(24);
+      expect(page9.rows).toHaveLength(8);
+      expect(Number(page1.rows[0].total_count)).toBe(200);
+      const ids = new Set([...page1.rows, ...page9.rows].map((r) => r.id));
+      expect(ids.size).toBe(32);
+    });
+
+    test('text search matches name or address, and treats % literally', async () => {
+      const [start, end] = window();
+      const metro = await asAnon((c) => c.query("select * from public.search_spaces('Agra', $1, $2, 'metro', 100)", [start, end]));
+      expect(metro.rows).toHaveLength(25);
+      expect(metro.rows.every((r) => /metro/i.test(r.name))).toBe(true);
+      const literal = await asAnon((c) => c.query("select * from public.search_spaces(null, $1, $2, '100%')", [start, end]));
+      expect(literal.rows).toHaveLength(0);
+    });
+
+    test('page size is capped at 100', async () => {
+      const [start, end] = window();
+      const { rows } = await asAnon((c) => c.query('select * from public.search_spaces(null, $1, $2, null, 5000, 0)', [start, end]));
+      expect(rows).toHaveLength(100);
     });
   });
 

@@ -57,11 +57,15 @@ export async function api(path, { method = 'GET', body, auth = false } = {}) {
   return data;
 }
 
+export const PAGE_SIZE = 24;
+
+// [{ city, spaces }]
 export const getCities = () => api('/api/spaces/cities');
 
-export function searchSpaces({ city, start, end }) {
-  const params = new URLSearchParams({ start: start.toISOString(), end: end.toISOString() });
+export function searchSpaces({ city, query, start, end, page = 1, pageSize = PAGE_SIZE }) {
+  const params = new URLSearchParams({ start: start.toISOString(), end: end.toISOString(), page, pageSize });
   if (city) params.set('city', city);
+  if (query) params.set('q', query);
   return api(`/api/spaces?${params}`);
 }
 

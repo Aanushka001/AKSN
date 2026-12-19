@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { createBooking, getCities, searchSpaces } from '../lib/api';
+import { PAGE_SIZE, createBooking, getCities, searchSpaces } from '../lib/api';
 import { addHours, estimateCost, formatRange, formatRupees, nextStartTime, toLocalInputValue } from '../lib/time';
 
 const DURATIONS = [1, 2, 3, 4, 6, 8, 12, 24];
@@ -50,10 +50,13 @@ export default function SearchPage() {
 
   const [cities, setCities] = useState([]);
   const [city, setCity] = useState('');
+  const [query, setQuery] = useState('');
   const [startValue, setStartValue] = useState(() => toLocalInputValue(nextStartTime()));
   const [duration, setDuration] = useState(2);
 
   const [spaces, setSpaces] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [searchWindow, setWindow] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -65,7 +68,7 @@ export default function SearchPage() {
     getCities().then(setCities).catch(() => setCities([]));
   }, []);
 
-  const runSearch = useCallback(async () => {
+  const runSearch = useCallback(async (targetPage = 1) => {
     const start = new Date(startValue);
     if (Number.isNaN(start.getTime())) {
       setError('Pick a valid start time.');
@@ -75,21 +78,29 @@ export default function SearchPage() {
     setLoading(true);
     setError('');
     try {
-      const result = await searchSpaces({ city, start, end });
+      const result = await searchSpaces({ city, query: query.trim(), start, end, page: targetPage });
       setSpaces(result.spaces);
+      setTotal(result.total);
+      setPage(targetPage);
       setWindow({ start, end });
     } catch (err) {
       setError(err.message);
       setSpaces([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
-  }, [city, startValue, duration]);
+  }, [city, query, startValue, duration]);
 
   useEffect(() => {
     runSearch();
     // Search once on load; later searches run when the form is submitted.
   }, []);
+
+  function goToPage(target) {
+    runSearch(target);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   function handleBook(space, vehicle) {
     if (!user) {
@@ -118,7 +129,7 @@ export default function SearchPage() {
       setMessage({ kind: 'error', text: err.message });
     } finally {
       setBookingKey('');
-      runSearch();
+      runSearch(page);
     }
   }
 
@@ -139,11 +150,23 @@ export default function SearchPage() {
           <label>
             City
             <select value={city} onChange={(e) => setCity(e.target.value)}>
-              <option value="">All cities</option>
+              <option value="">All {cities.length || ''} cities</option>
               {cities.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c.city} value={c.city}>
+                  {c.city} ({c.spaces.toLocaleString('en-IN')})
+                </option>
               ))}
             </select>
+          </label>
+          <label>
+            Area or name
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="e.g. metro, MG Road"
+              maxLength={60}
+            />
           </label>
           <label>
             From
@@ -179,7 +202,10 @@ export default function SearchPage() {
 
       {searchWindow && !error && (
         <p className="muted results-heading">
-          {spaces.length} {spaces.length === 1 ? 'place' : 'places'} · {formatRange(searchWindow.start, searchWindow.end)}
+          {total === 0
+            ? 'No places'
+            : `${((page - 1) * PAGE_SIZE + 1).toLocaleString('en-IN')}–${((page - 1) * PAGE_SIZE + spaces.length).toLocaleString('en-IN')} of ${total.toLocaleString('en-IN')} ${total === 1 ? 'place' : 'places'}`}{' '}
+          · {formatRange(searchWindow.start, searchWindow.end)}
         </p>
       )}
 
@@ -220,6 +246,25 @@ export default function SearchPage() {
       </div>
 
       {!loading && !error && spaces.length === 0 && <p className="muted center">No parking found for this search.</p>}
+
+      {total > PAGE_SIZE && (
+        <nav className="pager" aria-label="Results pages">
+          <button type="button" className="button ghost small" disabled={loading || page === 1} onClick={() => goToPage(page - 1)}>
+            ← Previous
+          </button>
+          <span className="muted">
+            Page {page} of {Math.ceil(total / PAGE_SIZE).toLocaleString('en-IN')}
+          </span>
+          <button
+            type="button"
+            className="button ghost small"
+            disabled={loading || page * PAGE_SIZE >= total}
+            onClick={() => goToPage(page + 1)}
+          >
+            Next →
+          </button>
+        </nav>
+      )}
 
       {pending && (
         <ConfirmDialog

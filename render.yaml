@@ -1,5 +1,6 @@
-# Render blueprint for the API. In Render: New > Blueprint, pick this repo,
-# then fill in the three environment variables when asked.
+# Render blueprint: the API (Node web service) and the React app (static site).
+# In Render: New > Blueprint, pick this repo, then fill in the values it asks for.
+# Secrets are never stored here: every `sync: false` value is entered in Render.
 services:
   - type: web
     name: aksn-api
@@ -14,7 +15,32 @@ services:
         value: '22'
       - key: SUPABASE_URL
         sync: false
-      - key: SUPABASE_ANON_KEY
+      - key: SUPABASE_ANON_KEY # the anon / publishable key, never the secret key
         sync: false
-      - key: CORS_ORIGIN
+      - key: CORS_ORIGIN # the static site's URL, e.g. https://aksn-web.onrender.com
+        sync: false
+
+  - type: web
+    name: aksn-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: aksn-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
         sync: false

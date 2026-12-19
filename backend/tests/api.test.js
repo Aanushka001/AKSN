@@ -54,24 +54,43 @@ describe('GET /api/health', () => {
 });
 
 describe('parking spaces', () => {
-  test('lists unique cities in order', async () => {
+  test('lists cities with their number of spaces', async () => {
     const { app, results } = setup();
-    results.from.parking_spaces = { data: [{ city: 'Pune' }, { city: 'Delhi' }, { city: 'Pune' }], error: null };
+    results.rpc.list_cities = { data: [{ city: 'Delhi', spaces: '200' }, { city: 'Pune', spaces: 203 }], error: null };
     const res = await request(app).get('/api/spaces/cities');
-    expect(res.body).toEqual(['Delhi', 'Pune']);
+    expect(res.body).toEqual([{ city: 'Delhi', spaces: 200 }, { city: 'Pune', spaces: 203 }]);
   });
 
-  test('search passes the city and time window to search_spaces', async () => {
+  test('search passes city, text, time window and page to search_spaces', async () => {
     const { app, results, calls } = setup();
-    results.rpc.search_spaces = { data: [{ id: 1, name: 'Lot', available_4w: 3 }], error: null };
+    results.rpc.search_spaces = { data: [{ id: 1, name: 'Lot', available_4w: 3, total_count: 57 }], error: null };
     const start = future(1);
     const end = future(3);
-    const res = await request(app).get('/api/spaces').query({ city: 'Pune', start, end });
+    const res = await request(app).get('/api/spaces').query({ city: 'Pune', q: 'metro', start, end, page: 3, pageSize: 10 });
 
     expect(res.status).toBe(200);
-    expect(res.body.spaces).toHaveLength(1);
+    expect(res.body).toMatchObject({ page: 3, pageSize: 10, total: 57, spaces: [{ id: 1, name: 'Lot', available_4w: 3 }] });
+    expect(res.body.spaces[0]).not.toHaveProperty('total_count');
     const rpcCall = calls.find((c) => c[1] === 'rpc');
-    expect(rpcCall).toEqual(['public', 'rpc', 'search_spaces', { p_city: 'Pune', p_starts_at: start, p_ends_at: end }]);
+    expect(rpcCall).toEqual([
+      'public',
+      'rpc',
+      'search_spaces',
+      { p_city: 'Pune', p_starts_at: start, p_ends_at: end, p_query: 'metro', p_limit: 10, p_offset: 20 },
+    ]);
+  });
+
+  test('search reports zero results', async () => {
+    const { app, results } = setup();
+    results.rpc.search_spaces = { data: [], error: null };
+    const res = await request(app).get('/api/spaces').query({ q: 'nothing here' });
+    expect(res.body).toMatchObject({ total: 0, spaces: [], page: 1, pageSize: 24 });
+  });
+
+  test('search rejects an oversized page', async () => {
+    const { app } = setup();
+    const res = await request(app).get('/api/spaces').query({ pageSize: 500 });
+    expect(res.status).toBe(400);
   });
 
   test('search rejects an end time before the start time', async () => {

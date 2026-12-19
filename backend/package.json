@@ -12,7 +12,8 @@
     "dev": "node --watch src/server.js",
     "test": "jest --runInBand",
     "test:db": "jest --runInBand tests/db",
-    "lint": "eslint src tests"
+    "lint": "eslint src tests scripts",
+    "seed:users": "node scripts/seed-users.js"
   },
   "license": "MIT",
   "dependencies": {

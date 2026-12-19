@@ -10,7 +10,7 @@ Book 2-wheeler and 4-wheeler parking by the hour, with live availability and no 
 
 ## What it does
 
-- Search parking by city and time window and see how many spots are free for each vehicle type
+- Search about 20,000 parking spaces in 100 Indian cities by city, area or name and time window, with paged results and live counts of free spots per vehicle type
 - Sign up and sign in with email (Supabase Auth)
 - Book a spot and see the price before you confirm (charged per started hour)
 - View upcoming and past bookings and cancel upcoming ones
@@ -54,19 +54,31 @@ The anon key is public by design, so access is enforced in the database:
 - **Prices are computed in the database**, so a client can't send its own total.
 - **Times are stored as `timestamptz`.** The browser sends ISO timestamps and shows them in the user's local time.
 - **Input is validated twice**: zod in the API for clear 400 errors, and the SQL functions as the final check.
+- **Search scales by paging in the database.** `search_spaces()` filters, sorts and pages first, and only works out availability for the 24 rows it returns. A text search across all 20,000 spaces takes about 60 ms on Supabase's smallest compute size.
 - The API has **helmet**, a **rate limit**, a 10 kB body limit, and an error handler that never leaks database errors.
 
 ## Run it locally
 
 You need Node.js 20 or later and a free [Supabase](https://supabase.com) project.
 
-1. **Database.** In Supabase, open the SQL editor and run `supabase/migrations/20261219000000_init.sql`, then `supabase/seed.sql`. Both work on a new or an existing project and can be run again safely. Tables from the old version of the app are kept as `legacy_*` and hidden from the API. If you just want to try it out, turn off email confirmation under Authentication > Sign In / Providers > Email.
+1. **Database.** In Supabase, open the SQL editor and run the files in `supabase/migrations/` in name order, then `supabase/seed.sql` (about 20,000 parking spaces in 100 cities). Both work on a new or an existing project and can be run again safely. Tables from the old version of the app are kept as `legacy_*` and hidden from the API. If you just want to try it out, turn off email confirmation under Authentication > Sign In / Providers > Email.
 2. **Environment files.** Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, then fill in your Supabase URL and anon key.
 3. **Install and run both apps** from the project root:
    ```bash
    npm install     # installs the root, backend and frontend packages
    npm run dev     # API on http://localhost:5000, app on http://localhost:5173
    ```
+
+## Sample users and bookings
+
+`backend/scripts/seed-users.js` creates sample users through the Supabase Auth admin API, then signs in as each one and books through `book_spot()`, so every capacity and time rule applies. It needs the project's **secret** key. Put it in your local `backend/.env` only; the API server never reads it.
+
+```bash
+# in backend/.env: SUPABASE_SECRET_KEY=...  SEED_USER_PASSWORD=...  (optional: SEED_USERS=50, SEED_BOOKINGS_PER_USER=3)
+cd backend && npm run seed:users
+```
+
+Running it again skips users that already exist.
 
 ## Tests
 
@@ -82,8 +94,8 @@ The database tests create a throwaway Postgres database and apply the real migra
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
 | GET | `/api/health` | | API and database status |
-| GET | `/api/spaces/cities` | | Cities with parking |
-| GET | `/api/spaces?city=&start=&end=` | | Spaces with free spots for a time window |
+| GET | `/api/spaces/cities` | | `[{ city, spaces }]` for every city |
+| GET | `/api/spaces?city=&q=&start=&end=&page=&pageSize=` | | One page of spaces (up to 48) with free spots for the time window, plus `total` |
 | GET | `/api/spaces/:id` | | One parking space |
 | GET | `/api/bookings` | ✓ | Your bookings |
 | POST | `/api/bookings` | ✓ | Book: `{ spaceId, vehicleType: "2w" \| "4w", startsAt, endsAt }` |
@@ -92,8 +104,11 @@ The database tests create a throwaway Postgres database and apply the real migra
 
 ## Deploy
 
-- **API on Render:** New > Blueprint > this repo. It reads `render.yaml`. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `CORS_ORIGIN` (your Vercel URL).
-- **Frontend on Vercel:** import the repo and set the root directory to `frontend`. Add the three `VITE_` variables, with `VITE_API_URL` set to the Render URL.
+Both parts deploy to Render from `render.yaml`: the API as a web service (`aksn-api`) and the React app as a static site (`aksn-web`). The app's API URL is wired up automatically.
+
+1. In Render: **New > Blueprint**, pick this repo, and enter the values it asks for: `SUPABASE_URL` and the anon / publishable key for both services. For `CORS_ORIGIN`, enter `https://aksn-web.onrender.com`.
+2. When the static site is live, copy its URL. If it differs, set `CORS_ORIGIN` on `aksn-api` to it.
+3. In Supabase, go to **Authentication > URL Configuration**. Set **Site URL** to the static site's URL and add `http://localhost:5173` under **Redirect URLs**.
 - **Keeping the demo awake:** add a repository variable `API_HEALTH_URL` (Settings > Secrets and variables > Actions > Variables). The `Keep demo awake` workflow pings it every 10 minutes, so neither Render nor Supabase goes to sleep.
 
 ## Project structure
@@ -101,7 +116,8 @@ The database tests create a throwaway Postgres database and apply the real migra
 ```
 backend/     Express API (src/) and tests (tests/, tests/db/)
 frontend/    React app built with Vite
-supabase/    SQL migration, seed data, and a Supabase auth stub for tests
+supabase/    SQL migrations, seed data, and a Supabase auth stub for tests
+backend/scripts/  seed-users.js for sample users and bookings
 .github/     CI and keep-alive workflows
 ```
 
