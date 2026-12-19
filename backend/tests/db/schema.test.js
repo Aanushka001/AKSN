@@ -94,7 +94,12 @@ describeDb('database', () => {
          values ('Test Lot', 'Pune', 0, 3, 0, 50) returning id`,
       )
     ).rows[0].id;
-    loadLotId = (await admin.query("select id from public.parking_spaces where name = 'Load Test Lot'")).rows[0].id;
+    loadLotId = (
+      await admin.query(
+        `insert into public.parking_spaces (name, city, capacity_2w, capacity_4w, rate_2w, rate_4w)
+         values ('Load Test Lot', 'Testville', 1, 1, 0, 0) returning id`,
+      )
+    ).rows[0].id;
   });
 
   afterAll(async () => {
@@ -140,7 +145,7 @@ describeDb('database', () => {
         "select tgname from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal",
       );
       expect(triggers.rows.map((r) => r.tgname)).toEqual(['on_auth_user_created']);
-      const seeded = await admin.query("select count(*)::int as n from public.parking_spaces where name = 'Load Test Lot'");
+      const seeded = await admin.query("select count(*)::int as n from public.parking_spaces where name = 'FC Road Multi-level'");
       expect(seeded.rows[0].n).toBe(1);
     });
   });

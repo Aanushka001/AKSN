@@ -1,8 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { demoMode, supabase } from '../lib/supabase';
-import { demoAuth } from '../lib/demo';
-
-const auth = demoMode ? demoAuth : supabase.auth;
+import { supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
 
@@ -11,11 +8,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setLoading(false);
     });
-    const { data } = auth.onAuthStateChange((_event, newSession) => setSession(newSession));
+    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => setSession(newSession));
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -24,10 +21,10 @@ export function AuthProvider({ children }) {
       session,
       user: session?.user ?? null,
       loading,
-      signIn: (email, password) => auth.signInWithPassword({ email, password }),
+      signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
       signUp: (email, password, fullName) =>
-        auth.signUp({ email, password, options: { data: { full_name: fullName } } }),
-      signOut: () => auth.signOut(),
+        supabase.auth.signUp({ email, password, options: { data: { full_name: fullName } } }),
+      signOut: () => supabase.auth.signOut(),
     }),
     [session, loading],
   );
