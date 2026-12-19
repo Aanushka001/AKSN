@@ -1,0 +1,24 @@
+flowchart TB
+  UI["<b>User's browser</b><br/>React 19 app built with Vite<br/>Search · Login · My bookings · Profile"]
+
+  subgraph Render["Render (free plan)"]
+    direction LR
+    WEB["<b>Static site: aksn-web</b><br/>serves frontend/dist<br/>rewrite /* to /index.html"]
+    API["<b>Web service: aksn-api</b><br/>Node.js 22 · Express 5<br/>REST /api/* and WebSocket /ws<br/>helmet · CORS · rate limit · zod"]
+  end
+
+  subgraph Supabase["Supabase"]
+    direction LR
+    AUTH["<b>Supabase Auth</b><br/>email + password<br/>issues JWT access tokens"]
+    DB[("<b>Postgres 17</b><br/>profiles · parking_spaces · bookings<br/>row level security<br/>book_spot() · cancel_booking()<br/>search_spaces() · list_cities()")]
+  end
+
+  GH["<b>GitHub Actions</b><br/>CI: lint, tests, build<br/>keep-alive ping"]
+
+  WEB -- "1. HTML, JS, CSS" --> UI
+  UI -- "2. sign up / sign in" --> AUTH
+  UI -- "3. HTTPS JSON + Bearer token" --> API
+  API -. "4. WebSocket push: availability, my bookings" .-> UI
+  API -- "5. verify token" --> AUTH
+  API -- "6. queries and RPC as the signed-in user" --> DB
+  GH -- "GET /api/health every 10 min" --> API

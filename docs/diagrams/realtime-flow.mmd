@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  participant A as Browser A (any visitor)
+  participant B as Browser B (signed in)
+  participant API as Express API + WebSocket
+  participant SA as Supabase Auth
+  participant DB as Postgres
+
+  A->>API: open wss://…/ws
+  B->>API: open wss://…/ws, send {type:"auth", token}
+  API->>SA: getUser(token)
+  SA-->>API: user id
+  B->>API: POST /api/bookings (Bearer token)
+  API->>SA: getUser(token)
+  API->>DB: rpc book_spot() as the user
+  Note over DB: lock space row, check peak occupancy,<br/>compute price, insert (one transaction)
+  DB-->>API: booking row
+  API-->>B: 201 Created
+  API-)A: {type:"availability", spaceId, startsAt, endsAt}
+  API-)B: {type:"availability", …} and {type:"booking", booking}
+  A->>API: GET /api/spaces (same search) for fresh counts
+  API->>DB: rpc search_spaces()
+  API-->>A: updated free spots, card highlighted

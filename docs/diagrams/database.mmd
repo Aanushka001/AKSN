@@ -1,0 +1,42 @@
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "has one (created by trigger)"
+  AUTH_USERS ||--o{ BOOKINGS : "makes"
+  PARKING_SPACES ||--o{ BOOKINGS : "is booked in"
+
+  AUTH_USERS {
+    uuid id PK
+    text email
+    timestamptz email_confirmed_at
+  }
+  PROFILES {
+    uuid id PK "FK to auth.users, on delete cascade"
+    text full_name "max 100 chars"
+    text phone "nullable, 7-20 chars"
+    timestamptz created_at
+    timestamptz updated_at "set by trigger"
+  }
+  PARKING_SPACES {
+    bigint id PK "identity"
+    text name "unique per city"
+    text city "indexed"
+    text address
+    float latitude
+    float longitude
+    int capacity_2w ">= 0"
+    int capacity_4w ">= 0"
+    numeric rate_2w "per hour, >= 0"
+    numeric rate_4w "per hour, >= 0"
+    timestamptz created_at
+  }
+  BOOKINGS {
+    bigint id PK "identity"
+    uuid user_id FK "auth.users"
+    bigint space_id FK "parking_spaces"
+    text vehicle_type "2w or 4w"
+    timestamptz starts_at
+    timestamptz ends_at "after starts_at"
+    numeric total_cost "computed in the DB"
+    text status "confirmed or cancelled"
+    timestamptz created_at
+    timestamptz cancelled_at
+  }
