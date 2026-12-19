@@ -4,8 +4,23 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
     <title>AKSN – parking booking</title>
-    <meta name="description" content="Find and book 2-wheeler and 4-wheeler parking by the hour." />
+    <meta name="description" content="Find and book car and bike parking by the hour, on a map, with live availability." />
+    <script>
+      // Apply the saved or device theme before the first paint (see src/theme/ThemeProvider.jsx).
+      (function () {
+        var theme;
+        try { theme = localStorage.getItem('aksn-theme'); } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

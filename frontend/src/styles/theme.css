@@ -1,0 +1,66 @@
+/* Colours for each theme. Components only use these variables, never raw colours,
+   so the whole app switches when <html data-theme> changes (see theme/ThemeProvider.jsx). */
+:root,
+:root[data-theme='light'] {
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;
+  --text: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-soft: #eff6ff;
+  --on-primary: #ffffff;
+  --focus: #93c5fd;
+
+  --free: #047857;
+  --free-bg: #ecfdf5;
+  --low: #b45309;
+  --low-bg: #fffbeb;
+  --full: #b91c1c;
+  --full-bg: #fef2f2;
+
+  --car: #1d4ed8;
+  --car-bg: #eff6ff;
+  --bike: #7c3aed;
+  --bike-bg: #f5f3ff;
+
+  --notice-bg: #fffbeb;
+  --notice: #92400e;
+  --overlay: rgb(17 24 39 / 0.45);
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.05);
+  --shadow-lg: 0 20px 50px rgb(0 0 0 / 0.2);
+}
+
+:root[data-theme='dark'] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1f2937;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --border: #263244;
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-soft: #172554;
+  --on-primary: #ffffff;
+  --focus: #1d4ed8;
+
+  --free: #34d399;
+  --free-bg: rgb(16 185 129 / 0.14);
+  --low: #fbbf24;
+  --low-bg: rgb(245 158 11 / 0.14);
+  --full: #f87171;
+  --full-bg: rgb(239 68 68 / 0.14);
+
+  --car: #93c5fd;
+  --car-bg: rgb(59 130 246 / 0.16);
+  --bike: #c4b5fd;
+  --bike-bg: rgb(139 92 246 / 0.18);
+
+  --notice-bg: rgb(245 158 11 / 0.12);
+  --notice: #fcd34d;
+  --overlay: rgb(0 0 0 / 0.6);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 20px 50px rgb(0 0 0 / 0.6);
+}

@@ -8,6 +8,10 @@ Book 2-wheeler and 4-wheeler parking by the hour, with live availability that up
 
 **Live demo:** _add your Render frontend URL here_ · The API runs on Render's free plan, so the first request after a quiet spell can take up to a minute.
 
+| Light theme | Dark theme |
+| --- | --- |
+| ![Search page in the light theme: results list beside a map of Pune with car and bike pins showing free spots](docs/screenshot-light.png) | ![Search page in the dark theme with a dark map and a live-updated pin](docs/screenshot-dark.png) |
+
 ## Contents
 
 - [What it does](#what-it-does)
@@ -32,6 +36,8 @@ Book 2-wheeler and 4-wheeler parking by the hour, with live availability that up
 ## What it does
 
 - **Search** about 20,000 parking spaces in 100 Indian cities by city, area or name and a time window. Results are paged, 24 at a time, and each place shows how many 2-wheeler and 4-wheeler spots are free for that time.
+- **Map:** results appear on an OpenStreetMap map next to the list (or on their own, or list only). Each pin shows a **car** and a **bike** icon with the number of free spots. Pins are green when there's room, amber when 15% or less is left, and red when full. Clicking a pin opens a popup with prices and **Book** buttons and highlights the place in the list. "Show on map" on a card flies to its pin, and the locate button shows where you are.
+- **Light and dark themes:** follows your device setting until you pick one with the sun / moon button; the choice is remembered. The map turns dark too.
 - **Sign up and sign in** with email and password (Supabase Auth). New accounts confirm their email first.
 - **Book** a spot after seeing the price. You pay per started hour, and a booking can be up to 24 hours long.
 - **Live updates:** when anyone books or cancels, the free-spot counts on everyone's search page update without a reload. "My bookings" stays in step across your tabs and devices. A green **Live** dot in the header shows the connection.
@@ -122,27 +128,49 @@ AKSN/
 │   ├── eslint.config.js
 │   └── package.json
 ├── frontend/                        React app (Render static site "aksn-web")
-│   ├── index.html
+│   ├── index.html                   Applies the saved theme before the first paint
+│   ├── server.js                    Serves dist/ when hosted as a Node web service (npm start)
 │   ├── public/favicon.svg
 │   ├── src/
-│   │   ├── main.jsx                 Entry point
+│   │   ├── main.jsx                 Entry point: theme provider, Leaflet CSS, styles
 │   │   ├── App.jsx                  Routes; shows a setup notice if .env is missing
-│   │   ├── styles.css
 │   │   ├── auth/AuthProvider.jsx    Sign in, sign up, sign out, current session
-│   │   ├── components/
-│   │   │   ├── Layout.jsx           Header, Live indicator, "waking up the server" notice
-│   │   │   └── RequireAuth.jsx      Sends signed-out users to /login
+│   │   ├── theme/ThemeProvider.jsx  Light / dark / follow the device, saved in localStorage
 │   │   ├── pages/
-│   │   │   ├── SearchPage.jsx       Search, results, booking dialog, live counts  ( / )
-│   │   │   ├── LoginPage.jsx        Sign in and sign up                          ( /login )
-│   │   │   ├── BookingsPage.jsx     Upcoming and past bookings, cancel            ( /bookings )
-│   │   │   └── ProfilePage.jsx      Name and phone                                ( /profile )
-│   │   └── lib/
-│   │       ├── api.js               REST client for the backend
-│   │       ├── realtime.js          WebSocket client: reconnects, sends the token
-│   │       ├── useRealtime.js       React hooks for live messages and connection status
-│   │       ├── supabase.js          Supabase client for Auth
-│   │       └── time.js              Dates, durations, prices
+│   │   │   ├── SearchPage.jsx       Search, list + map views, booking flow          ( / )
+│   │   │   ├── LoginPage.jsx        Sign in and sign up                              ( /login )
+│   │   │   ├── BookingsPage.jsx     Upcoming and past bookings, cancel, live refresh ( /bookings )
+│   │   │   └── ProfilePage.jsx      Name and phone                                   ( /profile )
+│   │   ├── components/
+│   │   │   ├── Layout.jsx           Header, navigation, footer
+│   │   │   ├── LiveIndicator.jsx    Green "Live" dot for the WebSocket
+│   │   │   ├── ThemeToggle.jsx      Sun / moon button
+│   │   │   ├── SlowServerNotice.jsx "Waking up the server" banner
+│   │   │   ├── RequireAuth.jsx      Sends signed-out users to /login
+│   │   │   ├── icons.jsx            Car, bike and other SVG icons (also as HTML for map pins)
+│   │   │   └── search/
+│   │   │       ├── SearchForm.jsx   City, area, start time, duration
+│   │   │       ├── SpaceCard.jsx    One place with car / bike rows, availability badge, Book
+│   │   │       ├── SpaceMap.jsx     Leaflet map: pins, popups, fit to results, locate me
+│   │   │       ├── ViewSwitch.jsx   List / Split / Map
+│   │   │       ├── ConfirmDialog.jsx Price check before booking
+│   │   │       └── Pager.jsx        Previous / next page
+│   │   ├── hooks/
+│   │   │   ├── useSpaceSearch.js    Search state, quiet refresh on live updates
+│   │   │   └── useRealtime.js       Live messages and connection status
+│   │   ├── lib/
+│   │   │   ├── api.js               REST client for the backend
+│   │   │   ├── realtime.js          WebSocket client: reconnects, sends the token
+│   │   │   ├── supabase.js          Supabase client for Auth
+│   │   │   ├── vehicles.js          Car / bike definitions, availability levels
+│   │   │   └── time.js              Dates, durations, prices
+│   │   └── styles/
+│   │       ├── index.css            Imports the files below in order
+│   │       ├── theme.css            Light and dark colour variables
+│   │       ├── base.css             Page, type, helpers
+│   │       ├── components.css       Header, buttons, cards, badges, dialog, forms
+│   │       ├── search.css           Search form, list / split / map layouts
+│   │       └── map.css              Pins, popups, legend, dark map tiles
 │   ├── .env.example                 Copy to .env
 │   ├── vite.config.js               Stops a Render build if a VITE_ variable is missing
 │   ├── vercel.json                  Only needed if you host the frontend on Vercel instead
@@ -155,6 +183,7 @@ AKSN/
 │   └── tests/auth_stub.sql          Minimal Supabase auth schema for the database tests
 ├── docs/
 │   ├── architecture.png, database.png, realtime-flow.png
+│   ├── screenshot-light.png, screenshot-dark.png
 │   └── diagrams/*.mmd               Mermaid sources of the images
 ├── .github/workflows/
 │   ├── ci.yml                       Lint, tests (with Postgres) and build
@@ -168,7 +197,7 @@ AKSN/
 
 | Area | Used |
 | --- | --- |
-| Frontend | React 19, React Router 7, Vite 8, `@supabase/supabase-js`, browser `fetch` and `WebSocket` |
+| Frontend | React 19, React Router 7, Vite 8, Leaflet + react-leaflet (OpenStreetMap tiles), `@supabase/supabase-js`, browser `fetch` and `WebSocket`; icons are hand-drawn SVGs in `components/icons.jsx` |
 | Backend | Node.js 22, Express 5, `ws`, `@supabase/supabase-js`, zod, helmet, cors, express-rate-limit, dotenv |
 | Database and auth | Supabase: Postgres 17, row level security, SQL functions, Supabase Auth |
 | Hosting | Render: static site (frontend) and web service (backend) |
@@ -367,6 +396,8 @@ Environment variables:
 
 After it is created, open **Redirects/Rewrites > Add rule**: Source `/*`, Destination `/index.html`, Action **Rewrite**. Without it, reloading `/bookings` gives "Not Found".
 
+**Already created the frontend as a Web Service instead?** That works too; it is what the `npm start` script and `frontend/server.js` are for. Use these settings: Language **Node**, Root Directory `frontend`, Build Command `npm install`, Start Command `npm start`, and the same three environment variables. `npm start` builds the app and serves it on Render's port; page reloads work without a rewrite rule. A Static Site is still the better choice: it is served from a CDN and never sleeps.
+
 ### 2. Backend: New > Web Service
 
 | Setting | Value |
@@ -470,6 +501,8 @@ cd frontend && npm run build
 | `/api/health` shows `"database":"unreachable"` | Wrong `SUPABASE_URL` / key, or the Supabase project is paused (restore it in the Supabase dashboard) |
 | Sign-up works but sign-in says email not confirmed | Click the link in the confirmation email, or turn off **Confirm email** while testing |
 | Render frontend build stops with "Missing environment variables on Render" | Add the `VITE_` variables it names, then **Clear build cache & deploy** |
+| Render: `npm error Missing script: "start"` | The frontend was created as a Web Service with an old version of the code. Redeploy the latest `main` (it has `npm start`), with Root Directory `frontend`; or create it as a Static Site |
+| Map is grey or has no streets | The browser can't reach `tile.openstreetmap.org` (offline, or blocked by a network filter) |
 | Reloading `/bookings` on Render shows "Not Found" | Add the `/*` → `/index.html` rewrite rule on the static site |
 | `npm run seed:users` says SUPABASE_SECRET_KEY is missing | That script only runs on your machine; see [Sample users and bookings](#sample-users-and-bookings) |
 
@@ -477,7 +510,7 @@ cd frontend && npm run build
 
 - Admin screens for adding parking spaces
 - Payments with a hold that expires if unpaid
-- A map view
+- "Near me" search that sorts places by distance
 
 ## License
 

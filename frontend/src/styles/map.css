@@ -1,0 +1,52 @@
+.map-wrap { position: relative; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); }
+.map { width: 100%; background: var(--surface-2); }
+/* Dark theme: turn the light OpenStreetMap tiles into a dark map, keeping colours' hues. */
+.map-tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6); }
+
+/* Pins: a rounded label with car / bike icons and free counts, pointing at the place.
+   The Leaflet anchor is a 0x0 box at the location; the pin sits above it. */
+.map-pin-anchor { background: none; border: 0; }
+.map-pin {
+  position: absolute; left: 0; bottom: 8px; transform: translateX(-50%);
+  display: flex; gap: 0.4rem; padding: 0.25rem 0.45rem; border-radius: 999px;
+  background: var(--surface); color: var(--text); border: 2px solid var(--pin); box-shadow: var(--shadow);
+  font: 600 12px/1 Inter, system-ui, sans-serif; white-space: nowrap; cursor: pointer;
+  transition: transform 0.12s;
+}
+.map-pin::after {
+  content: ''; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+  border: 7px solid transparent; border-bottom: 0; border-top-color: var(--pin);
+}
+.map-pin-row { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--pin); }
+.map-pin-row b { color: var(--text); }
+.map-pin.is-free { --pin: var(--free); }
+.map-pin.is-low { --pin: var(--low); }
+.map-pin.is-full { --pin: var(--full); opacity: 0.85; }
+.map-pin.is-active { background: var(--pin); transform: translateX(-50%) scale(1.12); }
+.map-pin.is-active .map-pin-row, .map-pin.is-active .map-pin-row b { color: #fff; }
+
+/* Popups and controls follow the theme */
+.leaflet-container { font: inherit; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+.leaflet-popup-content { margin: 0.8rem 0.9rem; }
+.leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+.leaflet-bar a, .leaflet-bar a:hover { background: var(--surface); color: var(--text); border-color: var(--border); }
+.leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 85%, transparent) !important; color: var(--muted); }
+.leaflet-control-attribution a { color: var(--primary); }
+
+.map-popup { display: grid; gap: 0.4rem; min-width: 230px; }
+.map-popup-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; padding-top: 0.4rem; border-top: 1px solid var(--border); }
+.map-popup-row .badge { margin-left: 0.25rem; }
+
+.map-control { position: absolute; top: 10px; right: 10px; z-index: 1000; display: grid; justify-items: end; gap: 0.3rem; }
+.map-control-note { background: var(--surface); color: var(--muted); font-size: 0.78rem; padding: 0.2rem 0.5rem; border-radius: 6px; box-shadow: var(--shadow); }
+
+.map-legend {
+  position: absolute; left: 10px; bottom: 22px; z-index: 1000; display: flex; gap: 0.75rem;
+  background: var(--surface); color: var(--muted); font-size: 0.78rem; padding: 0.3rem 0.6rem; border-radius: 8px; box-shadow: var(--shadow);
+}
+.map-legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.map-legend i { width: 0.6rem; height: 0.6rem; border-radius: 50%; display: inline-block; }
+.map-legend i.is-free { background: var(--free); }
+.map-legend i.is-low { background: var(--low); }
+.map-legend i.is-full { background: var(--full); }

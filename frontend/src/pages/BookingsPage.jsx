@@ -1,23 +1,27 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cancelBooking, getMyBookings } from '../lib/api';
+import { VehicleIcon } from '../components/icons';
 import { formatRange, formatRupees } from '../lib/time';
-import { useRealtime } from '../lib/useRealtime';
+import { vehicleByType } from '../lib/vehicles';
+import { useRealtime } from '../hooks/useRealtime';
 
-const VEHICLE_LABEL = { '2w': '2-wheeler', '4w': '4-wheeler' };
 const STATUS_LABEL = { confirmed: 'Confirmed', cancelled: 'Cancelled' };
 
 function BookingCard({ booking, onCancel, cancelling }) {
   const canCancel = booking.status === 'confirmed' && new Date(booking.ends_at) > new Date();
   return (
     <article className="card booking">
-      <div>
+      <span className={`vehicle-chip large is-${booking.vehicle_type}`} aria-hidden="true">
+        <VehicleIcon type={booking.vehicle_type} size={24} />
+      </span>
+      <div className="booking-main">
         <h2>{booking.space?.name ?? 'Parking space'}</h2>
-        <p className="muted">{booking.space?.city} · {VEHICLE_LABEL[booking.vehicle_type]}</p>
+        <p className="muted">{booking.space?.city} · {vehicleByType[booking.vehicle_type]?.label}</p>
         <p>{formatRange(booking.starts_at, booking.ends_at)}</p>
       </div>
       <div className="booking-side">
-        <span className={`badge ${booking.status === 'cancelled' ? 'full' : ''}`}>{STATUS_LABEL[booking.status] ?? booking.status}</span>
+        <span className={`badge ${booking.status === 'cancelled' ? 'is-full' : 'is-free'}`}>{STATUS_LABEL[booking.status] ?? booking.status}</span>
         <strong>{formatRupees(booking.total_cost)}</strong>
         {canCancel && (
           <button type="button" className="button small secondary" disabled={cancelling} onClick={() => onCancel(booking)}>

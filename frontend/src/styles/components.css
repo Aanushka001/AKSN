@@ -1,0 +1,100 @@
+/* Header */
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1100; }
+.topbar-inner { display: flex; align-items: center; gap: 1.25rem; padding: 0.7rem 0; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; }
+.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--primary); color: var(--on-primary); }
+.nav { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; margin-left: auto; }
+.nav a { color: var(--muted); text-decoration: none; font-weight: 500; }
+.nav a.active, .nav a:hover { color: var(--text); }
+.topbar-tools { display: flex; align-items: center; gap: 0.75rem; }
+.link-button { background: none; border: 0; padding: 0; font: inherit; font-weight: 500; color: var(--muted); cursor: pointer; }
+.link-button:hover { color: var(--text); }
+.footer { padding: 1.5rem 0; font-size: 0.85rem; border-top: 1px solid var(--border); }
+
+.icon-button {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+}
+.icon-button:hover:not(:disabled) { background: var(--surface-2); }
+.icon-button:disabled { opacity: 0.6; cursor: progress; }
+.icon-button.raised { box-shadow: var(--shadow); }
+
+/* Real-time connection indicator */
+.live { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.live .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--muted); }
+.live.is-live .dot { background: #16a34a; box-shadow: 0 0 0 3px rgb(22 163 74 / 0.25); }
+.live.is-offline .dot { background: #f59e0b; }
+
+/* Cards and forms */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; box-shadow: var(--shadow); }
+label { display: grid; gap: 0.35rem; font-size: 0.9rem; font-weight: 500; }
+input, select {
+  font: inherit; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--text); min-width: 0;
+}
+input:focus, select:focus { outline: 2px solid var(--focus); border-color: var(--primary); }
+input:disabled { background: var(--surface-2); color: var(--muted); }
+
+.button {
+  font: inherit; font-weight: 600; border: 1px solid transparent; border-radius: 8px; padding: 0.65rem 1.2rem;
+  background: var(--primary); color: var(--on-primary); cursor: pointer; white-space: nowrap;
+}
+.button:hover:not(:disabled) { background: var(--primary-hover); }
+.button:disabled { opacity: 0.5; cursor: not-allowed; }
+.button.small { padding: 0.4rem 0.85rem; font-size: 0.88rem; }
+.button.ghost { background: var(--surface); color: var(--text); border-color: var(--border); }
+.button.ghost:hover:not(:disabled) { background: var(--surface-2); }
+.button.secondary { background: var(--surface); color: var(--full); border-color: var(--full); }
+.button.secondary:hover:not(:disabled) { background: var(--full-bg); }
+
+.alert { padding: 0.75rem 1rem; border-radius: 8px; margin: 1rem 0; }
+.alert.success { background: var(--free-bg); color: var(--free); }
+.alert.error { background: var(--full-bg); color: var(--full); }
+.notice { background: var(--notice-bg); color: var(--notice); text-align: center; padding: 0.6rem 1rem; font-size: 0.9rem; }
+
+.badge {
+  display: inline-block; margin-left: 0.5rem; padding: 0.1rem 0.55rem; border-radius: 999px;
+  font-size: 0.76rem; font-weight: 600; white-space: nowrap;
+}
+.badge.is-free { background: var(--free-bg); color: var(--free); }
+.badge.is-low { background: var(--low-bg); color: var(--low); }
+.badge.is-full { background: var(--full-bg); color: var(--full); }
+
+/* Car and bike icon in a coloured square */
+.vehicle-chip { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; flex: none; }
+.vehicle-chip.large { width: 48px; height: 48px; border-radius: 12px; }
+.vehicle-chip.is-4w { background: var(--car-bg); color: var(--car); }
+.vehicle-chip.is-2w { background: var(--bike-bg); color: var(--bike); }
+
+/* Segmented control (List / Split / Map) */
+.segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: var(--surface); }
+.segmented button {
+  display: inline-flex; align-items: center; gap: 0.35rem; font: inherit; font-size: 0.88rem; font-weight: 500;
+  border: 0; background: none; color: var(--muted); padding: 0.4rem 0.8rem; cursor: pointer;
+}
+.segmented button + button { border-left: 1px solid var(--border); }
+.segmented button.active { background: var(--primary-soft); color: var(--primary); }
+
+/* Dialog */
+.overlay { position: fixed; inset: 0; background: var(--overlay); display: grid; place-items: center; padding: 1rem; z-index: 2000; }
+.dialog { width: min(440px, 100%); box-shadow: var(--shadow-lg); }
+.summary { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1rem; margin: 1rem 0 1.25rem; }
+.summary dt { color: var(--muted); }
+.summary dd { margin: 0; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+
+/* Sign in */
+.auth { max-width: 420px; margin: 1rem auto; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+.tabs button { font: inherit; font-weight: 600; background: none; border: 0; padding: 0.6rem; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs button.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* My bookings */
+.booking { display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
+.booking-main { flex: 1; min-width: 200px; }
+.booking-side { display: grid; justify-items: end; align-content: start; gap: 0.5rem; }
+
+@media (max-width: 760px) {
+  .booking-side { justify-items: start; }
+  .live { display: none; }
+}
