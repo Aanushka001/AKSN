@@ -7,8 +7,8 @@ const createBookingBody = z
   .object({
     spaceId: z.number().int().positive(),
     vehicleType: z.enum(['2w', '4w']),
-    startsAt: z.string().datetime({ offset: true }),
-    endsAt: z.string().datetime({ offset: true }),
+    startsAt: z.iso.datetime({ offset: true }),
+    endsAt: z.iso.datetime({ offset: true }),
   })
   .refine((b) => new Date(b.endsAt) > new Date(b.startsAt), {
     message: 'endsAt must be after startsAt',

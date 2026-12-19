@@ -11,8 +11,19 @@ const { bookingRoutes } = require('./routes/bookings');
 const { profileRoutes } = require('./routes/profile');
 
 // Builds the Express app. Supabase clients are passed in so tests can use fakes.
-function createApp({ supabase, corsOrigins = [], rateLimitPerMinute = 120 }) {
+function createApp({ supabase, corsOrigins = [], rateLimitPerMinute = 120, logRequests = false }) {
   const app = express();
+
+  if (logRequests) {
+    app.use((req, res, next) => {
+      const started = process.hrtime.bigint();
+      res.on('finish', () => {
+        const ms = Number(process.hrtime.bigint() - started) / 1e6;
+        console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${ms.toFixed(0)}ms`);
+      });
+      next();
+    });
+  }
 
   app.set('trust proxy', 1); // Render and similar hosts sit behind a proxy
   app.use(helmet());

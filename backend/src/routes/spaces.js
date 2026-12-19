@@ -8,8 +8,8 @@ const HOUR = 60 * 60 * 1000;
 const searchQuery = z
   .object({
     city: z.string().trim().max(60).optional(),
-    start: z.string().datetime({ offset: true }).optional(),
-    end: z.string().datetime({ offset: true }).optional(),
+    start: z.iso.datetime({ offset: true }).optional(),
+    end: z.iso.datetime({ offset: true }).optional(),
   })
   .transform(({ city, start, end }) => {
     const startsAt = start ? new Date(start) : new Date();

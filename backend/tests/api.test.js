@@ -14,11 +14,25 @@ const future = (hours) => new Date(Date.now() + hours * 3600 * 1000).toISOString
 
 describe('config', () => {
   test('fails fast when Supabase settings are missing', () => {
-    expect(() => loadConfig({})).toThrow(/SUPABASE_URL, SUPABASE_ANON_KEY/);
+    expect(() => loadConfig({})).toThrow(/SUPABASE_URL is not set; SUPABASE_ANON_KEY is not set/);
+  });
+
+  test('treats the .env.example placeholders as missing', () => {
+    expect(() => loadConfig({ SUPABASE_URL: 'https://your-project-ref.supabase.co', SUPABASE_ANON_KEY: 'your-anon-key' })).toThrow(
+      /not set/,
+    );
+  });
+
+  test('refuses a service_role key', () => {
+    const payload = Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url');
+    const env = { SUPABASE_URL: 'https://abc.supabase.co' };
+    expect(() => loadConfig({ ...env, SUPABASE_ANON_KEY: `x.${payload}.y` })).toThrow(/secret/);
+    expect(() => loadConfig({ ...env, SUPABASE_ANON_KEY: 'sb_secret_abc' })).toThrow(/secret/);
+    expect(() => loadConfig({ ...env, SUPABASE_ANON_KEY: 'sb_publishable_abc' })).not.toThrow();
   });
 
   test('parses a comma separated list of CORS origins', () => {
-    const config = loadConfig({ SUPABASE_URL: 'x', SUPABASE_ANON_KEY: 'y', CORS_ORIGIN: 'http://a.com, http://b.com' });
+    const config = loadConfig({ SUPABASE_URL: 'https://abc.supabase.co', SUPABASE_ANON_KEY: 'y', CORS_ORIGIN: 'http://a.com, http://b.com' });
     expect(config.corsOrigins).toEqual(['http://a.com', 'http://b.com']);
   });
 });
