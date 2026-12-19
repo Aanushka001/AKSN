@@ -1,0 +1,14 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "oxc.oxc-vscode",
+    "supabase.vscode-supabase-extension",
+    "rangav.vscode-thunder-client",
+    "orta.vscode-jest",
+    "vitest.explorer",
+    "mikestead.dotenv",
+    "eamodio.gitlens",
+    "github.vscode-github-actions"
+  ]
+}

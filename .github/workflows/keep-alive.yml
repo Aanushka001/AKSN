@@ -1,0 +1,24 @@
+# Free hosting sleeps when idle: Render spins the API down after ~15 minutes,
+# and Supabase pauses projects with no activity for a week. This pings the
+# health endpoint (which also runs a small database query) to keep both awake.
+#
+# Setup: GitHub repo > Settings > Secrets and variables > Actions > Variables,
+# add API_HEALTH_URL = https://<your-api>.onrender.com/api/health
+#
+# GitHub may delay scheduled runs, and turns them off after 60 days without
+# commits; re-enable from the Actions tab if that happens.
+
+name: Keep demo awake
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.API_HEALTH_URL != '' }}
+    steps:
+      - name: Ping API health endpoint
+        run: curl --fail --silent --show-error --max-time 90 --retry 2 --retry-delay 20 "${{ vars.API_HEALTH_URL }}"
