@@ -1,6 +1,6 @@
 const request = require('supertest');
 const { createApp } = require('../src/app');
-const { loadConfig } = require('../src/config/env');
+const { loadConfig, parseOrigins } = require('../src/config/env');
 const { createFakeSupabase } = require('./helpers/fakeSupabase');
 
 function setup() {
@@ -35,6 +35,15 @@ describe('config', () => {
     const config = loadConfig({ SUPABASE_URL: 'https://abc.supabase.co', SUPABASE_ANON_KEY: 'y', CORS_ORIGIN: 'http://a.com, http://b.com' });
     expect(config.corsOrigins).toEqual(['http://a.com', 'http://b.com']);
   });
+
+  test('drops trailing slashes and turns * into a host pattern', () => {
+    const [plain, pattern] = parseOrigins('https://aksn-web.onrender.com/, https://aksn-web*.onrender.com');
+    expect(plain).toBe('https://aksn-web.onrender.com');
+    expect(pattern.test('https://aksn-web-x1y2.onrender.com')).toBe(true);
+    expect(pattern.test('https://aksn-web.onrender.com')).toBe(true);
+    expect(pattern.test('https://evil.com/aksn-web.onrender.com')).toBe(false);
+    expect(pattern.test('https://other.onrender.com')).toBe(false);
+  });
 });
 
 describe('GET /api/health', () => {
@@ -45,11 +54,12 @@ describe('GET /api/health', () => {
     expect(res.body).toMatchObject({ status: 'ok', database: 'ok' });
   });
 
-  test('reports degraded when the database fails', async () => {
+  test('stays 200 but reports degraded when the database fails, so Render keeps the deploy', async () => {
     const { app, results } = setup();
     results.from.parking_spaces = { data: null, error: { message: 'down' } };
     const res = await request(app).get('/api/health');
-    expect(res.status).toBe(503);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'degraded', database: 'unreachable' });
   });
 });
 
@@ -222,4 +232,14 @@ test('unknown routes return 404 JSON', async () => {
   const res = await request(app).get('/api/nope');
   expect(res.status).toBe(404);
   expect(res.body.error).toMatch(/No route/);
+});
+
+describe('CORS', () => {
+  test('allows an origin matching a * pattern', async () => {
+    const app = createApp({ supabase: createFakeSupabase().supabase, corsOrigins: parseOrigins('https://aksn-web*.onrender.com') });
+    const ok = await request(app).get('/api/health').set('Origin', 'https://aksn-web-ab12.onrender.com');
+    expect(ok.headers['access-control-allow-origin']).toBe('https://aksn-web-ab12.onrender.com');
+    const blocked = await request(app).get('/api/health').set('Origin', 'https://elsewhere.com');
+    expect(blocked.headers['access-control-allow-origin']).toBeUndefined();
+  });
 });

@@ -27,7 +27,8 @@ function createApp({ supabase, corsOrigins = [], rateLimitPerMinute = 120, logRe
 
   app.set('trust proxy', 1); // Render and similar hosts sit behind a proxy
   app.use(helmet());
-  app.use(cors({ origin: corsOrigins, methods: ['GET', 'POST', 'PUT'] }));
+  const allowAll = corsOrigins.includes('*');
+  app.use(cors({ origin: allowAll ? '*' : corsOrigins, methods: ['GET', 'POST', 'PUT'] }));
   app.use(express.json({ limit: '10kb' }));
   app.use(
     '/api',
@@ -36,6 +37,8 @@ function createApp({ supabase, corsOrigins = [], rateLimitPerMinute = 120, logRe
 
   const auth = requireAuth(supabase);
 
+  // A friendly answer for anyone who opens the API's URL in a browser.
+  app.get('/', (req, res) => res.json({ name: 'AKSN API', health: '/api/health' }));
   app.use('/api/health', healthRoutes(supabase));
   app.use('/api/spaces', spaceRoutes(supabase));
   app.use('/api/bookings', auth, bookingRoutes());

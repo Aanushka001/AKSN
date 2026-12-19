@@ -15,6 +15,25 @@ function isSecretKey(key) {
   }
 }
 
+// "https://a.com/, https://*.onrender.com" -> ['https://a.com', /^https:\/\/[^/]*\.onrender\.com$/]
+// Trailing slashes are dropped (browsers never send them) and * matches any
+// part of a host name, so Render's generated names (aksn-web-x1y2) still match.
+function parseOrigins(value) {
+  return value
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean)
+    .map((origin) => {
+      if (origin === '*') return '*';
+      if (!origin.includes('*')) return origin;
+      const pattern = origin
+        .split('*')
+        .map((part) => part.replace(/[.+?^${}()|[\]\\/]/g, '\\$&'))
+        .join('[^/]*');
+      return new RegExp(`^${pattern}$`);
+    });
+}
+
 function loadConfig(env = process.env) {
   const url = (env.SUPABASE_URL || '').trim();
   const key = (env.SUPABASE_ANON_KEY || '').trim();
@@ -40,11 +59,8 @@ function loadConfig(env = process.env) {
     port: Number(env.PORT) || 5000,
     supabaseUrl: url,
     supabaseAnonKey: key,
-    corsOrigins: (env.CORS_ORIGIN || 'http://localhost:5173')
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean),
+    corsOrigins: parseOrigins(env.CORS_ORIGIN || 'http://localhost:5173'),
   };
 }
 
-module.exports = { loadConfig, ConfigError };
+module.exports = { loadConfig, parseOrigins, ConfigError };
