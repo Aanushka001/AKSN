@@ -1,0 +1,14 @@
+{
+  "name": "aksn",
+  "private": true,
+  "description": "AKSN parking booking app: React frontend, Node.js API, Supabase",
+  "scripts": {
+    "postinstall": "npm install --prefix backend && npm install --prefix frontend",
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "test": "npm test --prefix backend && npm test --prefix frontend",
+    "build": "npm run build --prefix frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  }
+}

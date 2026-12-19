@@ -61,19 +61,11 @@ The anon key is public by design, so access is enforced in the database:
 You need Node.js 20 or later and a free [Supabase](https://supabase.com) project.
 
 1. **Database.** In Supabase, open the SQL editor and run `supabase/migrations/20261219000000_init.sql`, then `supabase/seed.sql`. Both work on a new or an existing project and can be run again safely. Tables from the old version of the app are kept as `legacy_*` and hidden from the API. If you just want to try it out, turn off email confirmation under Authentication > Sign In / Providers > Email.
-2. **API**
+2. **Environment files.** Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, then fill in your Supabase URL and anon key.
+3. **Install and run both apps** from the project root:
    ```bash
-   cd backend
-   cp .env.example .env    # add SUPABASE_URL and SUPABASE_ANON_KEY
-   npm install
-   npm run dev             # http://localhost:5000/api/health
-   ```
-3. **Frontend** (in a second terminal)
-   ```bash
-   cd frontend
-   cp .env.example .env    # add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
-   npm install
-   npm run dev             # http://localhost:5173
+   npm install     # installs the root, backend and frontend packages
+   npm run dev     # API on http://localhost:5000, app on http://localhost:5173
    ```
 
 ## Tests
