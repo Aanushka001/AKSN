@@ -69,6 +69,11 @@ input:disabled { background: #f3f4f6; color: var(--muted); }
 .alert { padding: 0.75rem 1rem; border-radius: 8px; margin: 1rem 0; }
 .alert.success { background: var(--success-bg); color: var(--success); }
 .alert.error { background: var(--error-bg); color: var(--error); }
+.demo-banner {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem 0.75rem;
+  background: #eef2ff; color: #3730a3; padding: 0.55rem 1rem; font-size: 0.88rem; text-align: center;
+}
+.demo-banner .link-button { color: #3730a3; text-decoration: underline; font-weight: 600; }
 .notice { background: #fffbeb; color: #92400e; text-align: center; padding: 0.6rem 1rem; font-size: 0.9rem; }
 
 .badge {
@@ -84,6 +89,16 @@ input:disabled { background: #f3f4f6; color: var(--muted); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
 .space header { margin-bottom: 0.75rem; }
 .slot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.75rem 0; border-top: 1px solid var(--border); }
+
+/* Confirm dialog */
+.overlay { position: fixed; inset: 0; background: rgb(17 24 39 / 0.45); display: grid; place-items: center; padding: 1rem; z-index: 10; }
+.dialog { width: min(440px, 100%); box-shadow: 0 20px 50px rgb(0 0 0 / 0.2); }
+.summary { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1rem; margin: 1rem 0 1.25rem; }
+.summary dt { color: var(--muted); }
+.summary dd { margin: 0; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.button.ghost { background: #fff; color: var(--text); border: 1px solid var(--border); }
+.button.ghost:hover:not(:disabled) { background: #f3f4f6; }
 
 /* Auth */
 .auth { max-width: 420px; margin: 1rem auto; }

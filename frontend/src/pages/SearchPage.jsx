@@ -10,6 +10,40 @@ const VEHICLES = [
   { type: '4w', label: '4-wheeler', capacity: 'capacity_4w', available: 'available_4w', rate: 'rate_4w' },
 ];
 
+function ConfirmDialog({ space, vehicle, searchWindow, onCancel, onConfirm }) {
+  useEffect(() => {
+    const onKey = (event) => event.key === 'Escape' && onCancel();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+
+  const rate = space[vehicle.rate];
+  const total = estimateCost(rate, searchWindow.start, searchWindow.end);
+  return (
+    <div className="overlay" onClick={onCancel}>
+      <div className="card dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title" onClick={(e) => e.stopPropagation()}>
+        <h2 id="confirm-title">Confirm booking</h2>
+        <dl className="summary">
+          <dt>Place</dt>
+          <dd>{space.name}, {space.city}</dd>
+          <dt>Vehicle</dt>
+          <dd>{vehicle.label}</dd>
+          <dt>When</dt>
+          <dd>{formatRange(searchWindow.start, searchWindow.end)}</dd>
+          <dt>Price</dt>
+          <dd>
+            <strong>{formatRupees(total)}</strong> <span className="muted small">({formatRupees(rate)}/hour, charged per started hour)</span>
+          </dd>
+        </dl>
+        <div className="dialog-actions">
+          <button type="button" className="button ghost" onClick={onCancel}>Back</button>
+          <button type="button" className="button" onClick={onConfirm} autoFocus>Book for {formatRupees(total)}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function SearchPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -25,6 +59,7 @@ export default function SearchPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState(null);
   const [bookingKey, setBookingKey] = useState('');
+  const [pending, setPending] = useState(null); // { space, vehicle } awaiting confirmation
 
   useEffect(() => {
     getCities().then(setCities).catch(() => setCities([]));
@@ -56,11 +91,18 @@ export default function SearchPage() {
     // Search once on load; later searches run when the form is submitted.
   }, []);
 
-  async function handleBook(space, vehicle) {
+  function handleBook(space, vehicle) {
     if (!user) {
       navigate('/login', { state: { from: '/' } });
       return;
     }
+    setMessage(null);
+    setPending({ space, vehicle });
+  }
+
+  async function confirmBooking() {
+    const { space, vehicle } = pending;
+    setPending(null);
     const key = `${space.id}-${vehicle.type}`;
     setBookingKey(key);
     setMessage(null);
@@ -178,6 +220,16 @@ export default function SearchPage() {
       </div>
 
       {!loading && !error && spaces.length === 0 && <p className="muted center">No parking found for this search.</p>}
+
+      {pending && (
+        <ConfirmDialog
+          space={pending.space}
+          vehicle={pending.vehicle}
+          searchWindow={searchWindow}
+          onCancel={() => setPending(null)}
+          onConfirm={confirmBooking}
+        />
+      )}
     </>
   );
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
+import { demoMode } from '../lib/supabase';
+import { resetDemo } from '../lib/demo';
 
 function SlowServerNotice() {
   const [slow, setSlow] = useState(false);
@@ -13,6 +15,22 @@ function SlowServerNotice() {
   return (
     <div className="notice" role="status">
       Waking up the server. The free hosting plan sleeps when idle, so the first request can take up to a minute.
+    </div>
+  );
+}
+
+function DemoBanner() {
+  if (!demoMode) return null;
+  function handleReset() {
+    if (!window.confirm('Clear all demo accounts and bookings saved in this browser?')) return;
+    resetDemo();
+    window.location.assign('/');
+  }
+  return (
+    <div className="demo-banner" role="note">
+      <strong>Demo mode</strong>
+      <span>Sample data, saved only in this browser. Add Supabase keys to use the real backend.</span>
+      <button type="button" className="link-button" onClick={handleReset}>Reset demo data</button>
     </div>
   );
 }
@@ -45,6 +63,7 @@ export default function Layout() {
           </nav>
         </div>
       </header>
+      <DemoBanner />
       <SlowServerNotice />
       <main className="container page">
         <Outlet />

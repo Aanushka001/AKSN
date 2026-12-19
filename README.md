@@ -56,6 +56,14 @@ The anon key is public by design, so access is enforced in the database:
 - **Input is validated twice**: zod in the API for clear 400 errors, and the SQL functions as the final check.
 - The API has **helmet**, a **rate limit**, a 10 kB body limit, and an error handler that never leaks database errors.
 
+## Demo mode
+
+Without Supabase keys (or with `VITE_DEMO_MODE=true`), the frontend runs on its own with sample parking data. A banner says so. Sign-up, booking, cancelling and profile all work, and everything is saved only in that browser. The demo follows the same booking rules as the database: capacity, per-hour pricing and time limits. To try just the frontend:
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
 ## Run it locally
 
 You need Node.js 20 or later and a free [Supabase](https://supabase.com) project.

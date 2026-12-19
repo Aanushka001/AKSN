@@ -1,4 +1,5 @@
-import { supabase } from './supabase';
+import { demoMode, supabase } from './supabase';
+import { demoApi } from './demo';
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 const SLOW_AFTER_MS = 4000;
@@ -57,16 +58,26 @@ export async function api(path, { method = 'GET', body, auth = false } = {}) {
   return data;
 }
 
-export const getCities = () => api('/api/spaces/cities');
+const realApi = {
+  getCities: () => api('/api/spaces/cities'),
+  searchSpaces({ city, start, end }) {
+    const params = new URLSearchParams({ start: start.toISOString(), end: end.toISOString() });
+    if (city) params.set('city', city);
+    return api(`/api/spaces?${params}`);
+  },
+  createBooking: (booking) => api('/api/bookings', { method: 'POST', body: booking, auth: true }),
+  getMyBookings: () => api('/api/bookings', { auth: true }),
+  cancelBooking: (id) => api(`/api/bookings/${id}/cancel`, { method: 'POST', auth: true }),
+  getProfile: () => api('/api/me', { auth: true }),
+  updateProfile: (changes) => api('/api/me', { method: 'PUT', body: changes, auth: true }),
+};
 
-export function searchSpaces({ city, start, end }) {
-  const params = new URLSearchParams({ start: start.toISOString(), end: end.toISOString() });
-  if (city) params.set('city', city);
-  return api(`/api/spaces?${params}`);
-}
-
-export const createBooking = (booking) => api('/api/bookings', { method: 'POST', body: booking, auth: true });
-export const getMyBookings = () => api('/api/bookings', { auth: true });
-export const cancelBooking = (id) => api(`/api/bookings/${id}/cancel`, { method: 'POST', auth: true });
-export const getProfile = () => api('/api/me', { auth: true });
-export const updateProfile = (changes) => api('/api/me', { method: 'PUT', body: changes, auth: true });
+// Pages import these; in demo mode they're answered in the browser instead.
+const source = demoMode ? demoApi : realApi;
+export const getCities = (...args) => source.getCities(...args);
+export const searchSpaces = (...args) => source.searchSpaces(...args);
+export const createBooking = (...args) => source.createBooking(...args);
+export const getMyBookings = (...args) => source.getMyBookings(...args);
+export const cancelBooking = (...args) => source.cancelBooking(...args);
+export const getProfile = (...args) => source.getProfile(...args);
+export const updateProfile = (...args) => source.updateProfile(...args);

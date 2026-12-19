@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
+import { demoMode } from '../lib/supabase';
 
 export default function LoginPage() {
   const { user, signIn, signUp } = useAuth();
@@ -56,6 +57,9 @@ export default function LoginPage() {
         </button>
       </div>
 
+      {demoMode && (
+        <p className="muted small">Demo mode: create an account with any email. It is stored only in this browser.</p>
+      )}
       <form onSubmit={handleSubmit} className="stack">
         {mode === 'signup' && (
           <label>

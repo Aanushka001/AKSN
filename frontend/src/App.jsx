@@ -6,19 +6,6 @@ import BookingsPage from './pages/BookingsPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 import SearchPage from './pages/SearchPage';
-import { supabaseConfigured } from './lib/supabase';
-
-function SetupNotice() {
-  return (
-    <main className="container page narrow">
-      <h1>Almost there</h1>
-      <p>
-        Copy <code>frontend/.env.example</code> to <code>frontend/.env</code>, add your Supabase URL and anon key, then
-        restart <code>npm run dev</code>.
-      </p>
-    </main>
-  );
-}
 
 function NotFound() {
   return (
@@ -30,8 +17,6 @@ function NotFound() {
 }
 
 export default function App() {
-  if (!supabaseConfigured) return <SetupNotice />;
-
   return (
     <AuthProvider>
       <BrowserRouter>
