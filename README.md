@@ -14,14 +14,16 @@ Book 2-wheeler and 4-wheeler parking by the hour, with live availability and no 
 - Sign up and sign in with email (Supabase Auth)
 - Book a spot and see the price before you confirm (charged per started hour)
 - View upcoming and past bookings and cancel upcoming ones
+- Real-time updates over a WebSocket: when anyone books or cancels, the free-spot counts on everyone's search page update without a reload, and "My bookings" stays in step across your tabs and devices
 - Edit your profile
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  UI[React app<br/>Vercel] -- sign in / sign up --> AUTH[Supabase Auth]
+  UI[React app<br/>Render static site] -- sign in / sign up --> AUTH[Supabase Auth]
   UI -- REST + access token --> API[Express API<br/>Render]
+  API -- WebSocket /ws: live availability and bookings --> UI
   API -- verify token --> AUTH
   API -- queries as the signed-in user --> DB[(Postgres<br/>RLS + SQL functions)]
 ```
@@ -59,15 +61,33 @@ The anon key is public by design, so access is enforced in the database:
 
 ## Run it locally
 
-You need Node.js 20 or later and a free [Supabase](https://supabase.com) project.
+You need Node.js 20 or later. The AKSN Supabase project already has the tables and 20,000 parking spaces, and the `.env.example` files already hold its public URL and key.
 
-1. **Database.** In Supabase, open the SQL editor and run the files in `supabase/migrations/` in name order, then `supabase/seed.sql` (about 20,000 parking spaces in 100 cities). Both work on a new or an existing project and can be run again safely. Tables from the old version of the app are kept as `legacy_*` and hidden from the API. If you just want to try it out, turn off email confirmation under Authentication > Sign In / Providers > Email.
-2. **Environment files.** Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, then fill in your Supabase URL and anon key.
-3. **Install and run both apps** from the project root:
-   ```bash
-   npm install     # installs the root, backend and frontend packages
-   npm run dev     # API on http://localhost:5000, app on http://localhost:5173
-   ```
+**Backend** (first terminal):
+
+```bash
+cd backend
+copy .env.example .env
+npm install
+npm run dev
+```
+
+It should print `AKSN API listening on http://localhost:5000`. Open http://localhost:5000/api/health: it should show `"database":"ok"`.
+
+**Frontend** (second terminal):
+
+```bash
+cd frontend
+copy .env.example .env
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The header shows a green **Live** dot once the WebSocket is connected. On macOS or Linux, use `cp` instead of `copy`.
+
+**Sign-up emails:** Supabase sends a confirmation email, and the link brings you back to the site you signed up on. Add `http://localhost:5173` under Supabase **Authentication > URL Configuration > Redirect URLs**. To skip the email while testing, turn off **Confirm email** under **Authentication > Sign In / Providers > Email**.
+
+**Your own Supabase project instead?** Run the files in `supabase/migrations/` in name order in the SQL editor, then `supabase/seed.sql`, and put your project's URL and anon / publishable key in both `.env` files.
 
 ## Sample users and bookings
 
@@ -101,22 +121,78 @@ The database tests create a throwaway Postgres database and apply the real migra
 | POST | `/api/bookings` | ✓ | Book: `{ spaceId, vehicleType: "2w" \| "4w", startsAt, endsAt }` |
 | POST | `/api/bookings/:id/cancel` | ✓ | Cancel an upcoming booking |
 | GET / PUT | `/api/me` | ✓ | Your profile: `{ fullName, phone }` |
+| WebSocket | `/ws` | optional | Live updates, see below |
 
-## Deploy
+**WebSocket `/ws`** (same host and port as the API; `wss://` on Render). The server sends JSON messages:
 
-Both parts deploy to Render from `render.yaml`: the API as a web service (`aksn-api`) and the React app as a static site (`aksn-web`).
+- `{ type: "availability", change: "booked" | "cancelled", spaceId, vehicleType, startsAt, endsAt }` to everyone when a booking is made or cancelled
+- `{ type: "booking", change, booking }` only to the booking's owner, once the socket has sent `{ type: "auth", token: "<Supabase access token>" }`
 
-1. In Render: **New > Blueprint**, pick this repo. Enter the values it asks for (Supabase: **Project Settings > API**):
-   - `aksn-api`: `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the anon / publishable key).
-   - `aksn-web`: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the same two values), and `VITE_API_URL`. The API's URL is not known yet on the first run, so enter `https://aksn-api.onrender.com` for now.
-2. When `aksn-api` is live, copy its URL from the top of its Render page. If it differs from what you entered, update `VITE_API_URL` on `aksn-web` and run **Manual Deploy > Clear build cache & deploy** (Vite bakes it in at build time).
-3. Open `https://<your-api>/api/health`. It should show `"database": "ok"`.
-4. `CORS_ORIGIN` already allows `https://aksn-web*.onrender.com`. For a custom domain, add it with a comma.
-5. In Supabase, go to **Authentication > URL Configuration**. Set **Site URL** to the static site's URL and add `http://localhost:5173` under **Redirect URLs**.
+Only the sites in `CORS_ORIGIN` may open a socket. The server pings every 30 seconds so hosting proxies keep the connection open, and the app reconnects by itself.
 
-The free API sleeps after 15 idle minutes, so the first request after a pause can take about a minute; the app says so while it waits.
+## Deploy on Render
 
-- **Keeping the demo awake:** add a repository variable `API_HEALTH_URL` (Settings > Secrets and variables > Actions > Variables). The `Keep demo awake` workflow pings it every 10 minutes, so neither Render nor Supabase goes to sleep.
+Deploy the frontend first, then the backend, as two separate services. Pick both names now, because each service needs the other's address:
+
+- frontend: `https://aksn-web.onrender.com`
+- backend: `https://aksn-api.onrender.com`
+
+If Render says a name is taken, it adds a suffix (e.g. `aksn-api-x1y2`). Use the real addresses wherever they appear below.
+
+### 1. Frontend: New > Static Site
+
+| Setting | Value |
+| --- | --- |
+| Repository | this repo, branch `main` |
+| Name | `aksn-web` |
+| Root Directory | `frontend` |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+
+Environment variables:
+
+| Key | Value |
+| --- | --- |
+| `VITE_API_URL` | `https://aksn-api.onrender.com` |
+| `VITE_SUPABASE_URL` | `https://zdkweiyrxhuvbiidueop.supabase.co` |
+| `VITE_SUPABASE_ANON_KEY` | `sb_publishable_3pVBmUChNnrNYXnsloHoCA_u1RY0WmL` |
+
+After it is created: **Redirects/Rewrites > Add rule**: Source `/*`, Destination `/index.html`, Action **Rewrite**. Without it, reloading `/bookings` gives "Not Found".
+
+### 2. Backend: New > Web Service
+
+| Setting | Value |
+| --- | --- |
+| Repository | this repo, branch `main` |
+| Name | `aksn-api` |
+| Language | Node |
+| Root Directory | `backend` |
+| Build Command | `npm ci --omit=dev` |
+| Start Command | `npm start` |
+| Health Check Path (Advanced) | `/api/health` |
+
+Environment variables:
+
+| Key | Value |
+| --- | --- |
+| `SUPABASE_URL` | `https://zdkweiyrxhuvbiidueop.supabase.co` |
+| `SUPABASE_ANON_KEY` | `sb_publishable_3pVBmUChNnrNYXnsloHoCA_u1RY0WmL` |
+| `CORS_ORIGIN` | `https://aksn-web.onrender.com` |
+| `NODE_VERSION` | `22` |
+
+Do not set `PORT`: Render sets it. The WebSocket runs on the same service at `wss://aksn-api.onrender.com/ws`, so nothing extra is needed.
+
+### 3. Check it
+
+1. Open `https://aksn-api.onrender.com/api/health`. It should show `"database":"ok"`.
+2. Open `https://aksn-web.onrender.com`. Search results should appear, and the header should show a green **Live** dot.
+3. In Supabase **Authentication > URL Configuration**, set **Site URL** to `https://aksn-web.onrender.com`, so sign-up emails link to the live site.
+
+If the backend's address turned out different from `VITE_API_URL`, change it on the frontend and run **Manual Deploy > Clear build cache & deploy**. The address is built into the frontend, so it needs a rebuild.
+
+`render.yaml` describes the same two services, if you prefer **New > Blueprint**.
+
+The free backend sleeps after 15 idle minutes, so the first request after a pause can take about a minute; the app says so while it waits, and the WebSocket reconnects by itself. The `Keep demo awake` workflow pings the API every 10 minutes once you add a repository variable `API_HEALTH_URL` (Settings > Secrets and variables > Actions > Variables).
 
 ## Project structure
 
@@ -132,7 +208,7 @@ backend/scripts/  seed-users.js for sample users and bookings
 
 - Admin screens for adding parking spaces
 - Payments with a hold that expires if unpaid
-- A map view and realtime availability updates
+- A map view
 
 ## License
 

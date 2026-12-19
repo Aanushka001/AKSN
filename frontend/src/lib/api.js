@@ -8,7 +8,10 @@ export function normalizeApiUrl(value) {
   return url;
 }
 
-const API_URL = normalizeApiUrl(import.meta.env.VITE_API_URL);
+export const API_URL = normalizeApiUrl(import.meta.env.VITE_API_URL);
+
+// http://host -> ws://host/ws, https://host -> wss://host/ws
+export const toWebSocketUrl = (apiUrl) => `${apiUrl.replace(/^http/, 'ws')}/ws`;
 const SLOW_AFTER_MS = 4000;
 
 export class ApiError extends Error {

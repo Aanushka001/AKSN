@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cancelBooking, getMyBookings } from '../lib/api';
 import { formatRange, formatRupees } from '../lib/time';
+import { useRealtime } from '../lib/useRealtime';
 
 const VEHICLE_LABEL = { '2w': '2-wheeler', '4w': '4-wheeler' };
 const STATUS_LABEL = { confirmed: 'Confirmed', cancelled: 'Cancelled' };
@@ -44,6 +45,11 @@ export default function BookingsPage() {
   useEffect(() => {
     load();
   }, []);
+
+  // A booking made or cancelled in another tab or device shows up here at once.
+  useRealtime((message) => {
+    if (message.type === 'booking') load();
+  });
 
   async function handleCancel(booking) {
     if (!window.confirm(`Cancel your booking at ${booking.space?.name ?? 'this space'}?`)) return;

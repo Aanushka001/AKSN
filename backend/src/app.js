@@ -9,9 +9,16 @@ const { healthRoutes } = require('./routes/health');
 const { spaceRoutes } = require('./routes/spaces');
 const { bookingRoutes } = require('./routes/bookings');
 const { profileRoutes } = require('./routes/profile');
+const { createNoopRealtime } = require('./realtime');
 
 // Builds the Express app. Supabase clients are passed in so tests can use fakes.
-function createApp({ supabase, corsOrigins = [], rateLimitPerMinute = 120, logRequests = false }) {
+function createApp({
+  supabase,
+  corsOrigins = [],
+  rateLimitPerMinute = 120,
+  logRequests = false,
+  realtime = createNoopRealtime(),
+}) {
   const app = express();
 
   if (logRequests) {
@@ -38,10 +45,10 @@ function createApp({ supabase, corsOrigins = [], rateLimitPerMinute = 120, logRe
   const auth = requireAuth(supabase);
 
   // A friendly answer for anyone who opens the API's URL in a browser.
-  app.get('/', (req, res) => res.json({ name: 'AKSN API', health: '/api/health' }));
+  app.get('/', (req, res) => res.json({ name: 'AKSN API', health: '/api/health', websocket: '/ws' }));
   app.use('/api/health', healthRoutes(supabase));
   app.use('/api/spaces', spaceRoutes(supabase));
-  app.use('/api/bookings', auth, bookingRoutes());
+  app.use('/api/bookings', auth, bookingRoutes({ realtime }));
   app.use('/api/me', auth, profileRoutes());
 
   app.use(notFound);

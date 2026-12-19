@@ -1,6 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
+import { useRealtimeStatus } from '../lib/useRealtime';
+
+const STATUS_TEXT = { live: 'Live', connecting: 'Connecting…', offline: 'Reconnecting…' };
+
+function LiveIndicator() {
+  const status = useRealtimeStatus();
+  return (
+    <span className={`live ${status}`} title="Real-time updates from the server" role="status">
+      <span className="dot" aria-hidden="true" /> {STATUS_TEXT[status]}
+    </span>
+  );
+}
 
 function SlowServerNotice() {
   const [slow, setSlow] = useState(false);
@@ -34,6 +46,7 @@ export default function Layout() {
             <span className="brand-mark">A</span> AKSN
           </Link>
           <nav className="nav">
+            <LiveIndicator />
             <NavLink to="/" end>Find parking</NavLink>
             {user && <NavLink to="/bookings">My bookings</NavLink>}
             {user && <NavLink to="/profile">Profile</NavLink>}

@@ -19,7 +19,8 @@ const idParams = z.object({ id: z.coerce.number().int().positive() });
 
 // All routes here run behind requireAuth, so req.db acts as the signed-in user
 // and row level security limits every query to that user's own bookings.
-function bookingRoutes() {
+// realtime.bookingChanged() pushes each change to open browsers over the WebSocket.
+function bookingRoutes({ realtime }) {
   const router = Router();
 
   router.get('/', async (req, res) => {
@@ -44,11 +45,13 @@ function bookingRoutes() {
         p_ends_at: endsAt,
       }),
     );
+    realtime.bookingChanged('booked', booking);
     res.status(201).json(booking);
   });
 
   router.post('/:id/cancel', validate(idParams, 'params'), async (req, res) => {
     const booking = unwrap(await req.db.rpc('cancel_booking', { p_booking_id: req.valid.params.id }));
+    realtime.bookingChanged('cancelled', booking);
     res.json(booking);
   });
 

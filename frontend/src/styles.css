@@ -111,3 +111,38 @@ input:disabled { background: #f3f4f6; color: var(--muted); }
   .booking-side { justify-items: start; }
   h1 { font-size: 1.6rem; }
 }
+
+/* Real-time connection indicator in the header */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+.live .dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+.live.live .dot {
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgb(22 163 74 / 0.2);
+}
+.live.offline .dot {
+  background: #f59e0b;
+}
+
+/* A place whose availability just changed because of someone else's booking */
+.card.space.flash {
+  animation: flash 1.5s ease-out;
+}
+@keyframes flash {
+  from {
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 0.45);
+  }
+  to {
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 0);
+  }
+}

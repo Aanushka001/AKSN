@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { PAGE_SIZE, createBooking, getCities, searchSpaces } from '../lib/api';
+import { useRealtime } from '../lib/useRealtime';
 import { addHours, estimateCost, formatRange, formatRupees, nextStartTime, toLocalInputValue } from '../lib/time';
 
 const DURATIONS = [1, 2, 3, 4, 6, 8, 12, 24];
@@ -63,6 +64,13 @@ export default function SearchPage() {
   const [message, setMessage] = useState(null);
   const [bookingKey, setBookingKey] = useState('');
   const [pending, setPending] = useState(null); // { space, vehicle } awaiting confirmation
+  const [flashIds, setFlashIds] = useState(() => new Set()); // spaces just changed by someone else
+
+  // What the results on screen were searched with, so live updates re-check
+  // exactly those results even if the form has been edited since.
+  const lastSearch = useRef(null);
+  const refreshTimer = useRef(null);
+  const changedIds = useRef(new Set());
 
   useEffect(() => {
     getCities().then(setCities).catch(() => setCities([]));
@@ -78,7 +86,9 @@ export default function SearchPage() {
     setLoading(true);
     setError('');
     try {
-      const result = await searchSpaces({ city, query: query.trim(), start, end, page: targetPage });
+      const params = { city, query: query.trim(), start, end, page: targetPage };
+      const result = await searchSpaces(params);
+      lastSearch.current = params;
       setSpaces(result.spaces);
       setTotal(result.total);
       setPage(targetPage);
@@ -96,6 +106,36 @@ export default function SearchPage() {
     runSearch();
     // Search once on load; later searches run when the form is submitted.
   }, []);
+
+  // Re-fetch the results on screen without the loading state, then highlight what changed.
+  const refreshResults = useCallback(async () => {
+    if (!lastSearch.current) return;
+    const ids = new Set(changedIds.current);
+    changedIds.current.clear();
+    try {
+      const result = await searchSpaces(lastSearch.current);
+      setSpaces(result.spaces);
+      setTotal(result.total);
+      setFlashIds(ids);
+      setTimeout(() => setFlashIds(new Set()), 1500);
+    } catch {
+      // Keep showing the last results; the next update or search will try again.
+    }
+  }, []);
+
+  // A booking was made or cancelled somewhere. If it is for a place on screen and
+  // overlaps the time searched, its free-spot count may have changed.
+  useRealtime((message) => {
+    if (message.type !== 'availability' || !lastSearch.current) return;
+    const { start, end } = lastSearch.current;
+    const overlaps = new Date(message.startsAt) < end && new Date(message.endsAt) > start;
+    if (!overlaps || !spaces.some((space) => space.id === message.spaceId)) return;
+    changedIds.current.add(message.spaceId);
+    clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(refreshResults, 300); // several changes at once -> one request
+  });
+
+  useEffect(() => () => clearTimeout(refreshTimer.current), []);
 
   function goToPage(target) {
     runSearch(target);
@@ -129,7 +169,7 @@ export default function SearchPage() {
       setMessage({ kind: 'error', text: err.message });
     } finally {
       setBookingKey('');
-      runSearch(page);
+      refreshResults();
     }
   }
 
@@ -211,7 +251,7 @@ export default function SearchPage() {
 
       <div className="grid">
         {spaces.map((space) => (
-          <article key={space.id} className="card space">
+          <article key={space.id} className={`card space ${flashIds.has(space.id) ? 'flash' : ''}`}>
             <header>
               <h2>{space.name}</h2>
               <p className="muted">{space.address ? `${space.address}, ` : ''}{space.city}</p>
