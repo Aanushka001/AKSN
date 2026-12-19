@@ -10,6 +10,7 @@ services:
     buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /api/health
+    autoDeploy: true
     envVars:
       - key: NODE_VERSION
         value: '22'
@@ -17,8 +18,10 @@ services:
         sync: false
       - key: SUPABASE_ANON_KEY # the anon / publishable key, never the secret key
         sync: false
-      - key: CORS_ORIGIN # the static site's URL, e.g. https://aksn-web.onrender.com
-        sync: false
+      # Which sites may call the API. * matches the suffix Render may add to the
+      # name (aksn-web-x1y2.onrender.com). Add a custom domain with a comma.
+      - key: CORS_ORIGIN
+        value: https://aksn-web*.onrender.com
 
   - type: web
     name: aksn-web
@@ -35,11 +38,10 @@ services:
         name: Cache-Control
         value: public, max-age=31536000, immutable
     envVars:
+      # The API's public URL from its Render page, e.g. https://aksn-api.onrender.com
+      # (Render cannot pass it over automatically; the build stops if it is empty).
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: aksn-api
-          envVarKey: RENDER_EXTERNAL_URL
+        sync: false
       - key: VITE_SUPABASE_URL
         sync: false
       - key: VITE_SUPABASE_ANON_KEY

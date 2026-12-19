@@ -104,11 +104,18 @@ The database tests create a throwaway Postgres database and apply the real migra
 
 ## Deploy
 
-Both parts deploy to Render from `render.yaml`: the API as a web service (`aksn-api`) and the React app as a static site (`aksn-web`). The app's API URL is wired up automatically.
+Both parts deploy to Render from `render.yaml`: the API as a web service (`aksn-api`) and the React app as a static site (`aksn-web`).
 
-1. In Render: **New > Blueprint**, pick this repo, and enter the values it asks for: `SUPABASE_URL` and the anon / publishable key for both services. For `CORS_ORIGIN`, enter `https://aksn-web.onrender.com`.
-2. When the static site is live, copy its URL. If it differs, set `CORS_ORIGIN` on `aksn-api` to it.
-3. In Supabase, go to **Authentication > URL Configuration**. Set **Site URL** to the static site's URL and add `http://localhost:5173` under **Redirect URLs**.
+1. In Render: **New > Blueprint**, pick this repo. Enter the values it asks for (Supabase: **Project Settings > API**):
+   - `aksn-api`: `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the anon / publishable key).
+   - `aksn-web`: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the same two values), and `VITE_API_URL`. The API's URL is not known yet on the first run, so enter `https://aksn-api.onrender.com` for now.
+2. When `aksn-api` is live, copy its URL from the top of its Render page. If it differs from what you entered, update `VITE_API_URL` on `aksn-web` and run **Manual Deploy > Clear build cache & deploy** (Vite bakes it in at build time).
+3. Open `https://<your-api>/api/health`. It should show `"database": "ok"`.
+4. `CORS_ORIGIN` already allows `https://aksn-web*.onrender.com`. For a custom domain, add it with a comma.
+5. In Supabase, go to **Authentication > URL Configuration**. Set **Site URL** to the static site's URL and add `http://localhost:5173` under **Redirect URLs**.
+
+The free API sleeps after 15 idle minutes, so the first request after a pause can take about a minute; the app says so while it waits.
+
 - **Keeping the demo awake:** add a repository variable `API_HEALTH_URL` (Settings > Secrets and variables > Actions > Variables). The `Keep demo awake` workflow pings it every 10 minutes, so neither Render nor Supabase goes to sleep.
 
 ## Project structure

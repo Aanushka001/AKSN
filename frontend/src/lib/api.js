@@ -1,6 +1,14 @@
 import { supabase } from './supabase';
 
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+// Accepts "https://aksn-api.onrender.com", "aksn-api.onrender.com" or a trailing slash.
+export function normalizeApiUrl(value) {
+  let url = (value || '').trim().replace(/\/+$/, '');
+  if (!url) return 'http://localhost:5000';
+  if (!/^https?:\/\//.test(url)) url = `https://${url}`;
+  return url;
+}
+
+const API_URL = normalizeApiUrl(import.meta.env.VITE_API_URL);
 const SLOW_AFTER_MS = 4000;
 
 export class ApiError extends Error {
